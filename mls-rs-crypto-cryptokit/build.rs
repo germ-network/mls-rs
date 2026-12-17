@@ -62,6 +62,7 @@ mod swift {
         // libraries_require_rpath to be true and this build script has no support for RPaths.
         match env::var("TARGET").unwrap().as_str() {
             "aarch64-apple-ios" => format!("arm64-apple-ios{MIN_IOS_DEPLOYMENT_TARGET}"),
+            "arm64e-apple-ios" => format!("arm64e-apple-ios{MIN_IOS_DEPLOYMENT_TARGET}"),
             "x86_64-apple-ios" => {
                 format!("x86_64-apple-ios{MIN_IOS_DEPLOYMENT_TARGET}-simulator")
             }
@@ -69,6 +70,7 @@ mod swift {
                 format!("arm64-apple-ios{MIN_IOS_DEPLOYMENT_TARGET}-simulator")
             }
             "aarch64-apple-darwin" => format!("arm64-apple-macosx{MIN_OSX_DEPLOYMENT_TARGET}"),
+            "arm64e-apple-darwin" => format!("arm64e-apple-macosx{MIN_OSX_DEPLOYMENT_TARGET}"),
             "x86_64-apple-darwin" => format!("x86_64-apple-macosx{MIN_OSX_DEPLOYMENT_TARGET}"),
             unknown_target => panic!("Unsupported Arch for swift: {unknown_target}"), //
         }
@@ -100,10 +102,10 @@ mod swift {
 
     fn get_sdk_root() -> String {
         let sdk = match env::var("TARGET").unwrap().as_str() {
-            "aarch64-apple-ios" => "iphoneos",
+            "aarch64-apple-ios" | "arm64e-apple-ios" => "iphoneos",
             "x86_64-apple-ios" => "iphonesimulator",
             "aarch64-apple-ios-sim" => "iphonesimulator",
-            "aarch64-apple-darwin" => "macosx",
+            "aarch64-apple-darwin" | "arm64e-apple-darwin" => "macosx",
             "x86_64-apple-darwin" => "macosx",
             unknown_target => panic!("Unsupported Arch for swift: {unknown_target}"), //
         };

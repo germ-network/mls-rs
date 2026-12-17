@@ -36,6 +36,8 @@ Applied in this order:
 | `llm/export-for-swift-format2` | [#12](https://github.com/germ-network/mls-rs/pull/12) | 6 | `Group::export_for_swift()`: a live group as a swift-mls format-2 snapshot (PQ half, exporter-tree frontier, pending updates), with its end-to-end fixture. Feature-gated on `swift_export`. |
 | `llm/export-for-swift-signer` | [#13](https://github.com/germ-network/mls-rs/pull/13) | 1 | `Group::signer_for_swift_export()`. Stacked on `llm/export-for-swift-format2`. |
 | `llm/export-for-swift-pending` | [#14](https://github.com/germ-network/mls-rs/pull/14) | 4 | Pending-update signers, own proposals, per-entry pending-update placement (`export_for_swift_placing_pending`) and `UpdateProposal::hpke_public_key`, for a migrator. Stacked on `llm/export-for-swift-signer`. |
+| `fix/ci-drift` | [#17](https://github.com/germ-network/mls-rs/pull/17) | 4 | CI drift: two `needless_range_loop` fixes for current clippy, OpenSSL NIST EC secret keys padded to full scalar width (`BigNum::to_vec` dropped leading zeros, ~1 in 256 keys), rusqlite 0.44 for RUSTSEC-2026-0459, and `.cargo/audit.toml` ignoring RUSTSEC-2026-0387 and RUSTSEC-2026-0620 with reasons. Supersedes #16. |
+| `fix/cryptokit-arm64e` | [#18](https://github.com/germ-network/mls-rs/pull/18) | 1 | Maps `arm64e-apple-ios` and `arm64e-apple-darwin` to Swift triples and SDKs in the cryptokit build script. Touches lines near `fix/cryptokit-build-rpath`'s but applies to `main` on its own. Supersedes #15. |
 
 Where a merged PR's head branch has been deleted or left at an old base, the maintained
 branch listed above supersedes it. Delete a feature branch only once its content is
@@ -66,6 +68,8 @@ for review only** — including the ones that look mergeable:
 | #6 `fix/cryptokit-build-rpath` → `main` | the recovered build fix on its own | draft |
 | #7 `feat/attachment-cek` → #4 | the attachment diff on its own | draft |
 | #8 `ci/fork-ci` → `main` | the fork's CI workflow on its own | draft |
+| #17 `fix/ci-drift` → `main` | the CI drift fixes on their own | draft |
+| #18 `fix/cryptokit-arm64e` → `main` | the arm64e build mapping on its own | draft |
 
 They exist so each change has a reviewable diff and a discussion thread. Content leaves
 this fork by being submitted upstream to `awslabs/mls-rs`, not by being merged here.
@@ -105,12 +109,19 @@ git cherry-pick $(git rev-list --reverse --no-merges \
 git cherry-pick $(git rev-list --reverse --no-merges \
   origin/llm/export-for-swift-signer..origin/llm/export-for-swift-pending)
 
+for range in \
+  origin/main..origin/fix/ci-drift \
+  origin/main..origin/fix/cryptokit-arm64e
+do
+  git cherry-pick $(git rev-list --reverse --no-merges $range)
+done
+
 git cherry-pick <the FORK.md documentation commit>
 ```
 
 Order matters and matches the feature-branch table above: crypto providers, then the
 build fix, then the exporter tree, then attachments on top of it, then CI, then the
-swift-export stack. The fourth
+swift-export stack, then the CI drift and arm64e fixes. The fourth
 range is `feat/safe-extensions-exporter..feat/attachment-cek` rather than `main..`,
 because #7 is stacked on #4 and carries its commits — taking `main..` would apply them
 twice. The swift-export ranges are shaped the same way, for the same reason.
@@ -121,6 +132,12 @@ previous `germ-integration` tree hash exactly. That is worth re-checking after a
 ```bash
 git diff --stat <previous germ-integration> HEAD   # expect empty
 ```
+
+Consumers pin `germ-integration` commits, so a rebuild that rewrites it must not
+strand one: tag any pinned head (`twomlspq-pin/*`) before force-pushing. A branch
+appended at the end of the order needs no rebuild — cherry-pick its commits, then the
+FORK.md update, onto the current head and fast-forward. The tree matches what the
+recipe produces.
 
 ## After an upstream resync
 
