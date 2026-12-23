@@ -9,7 +9,7 @@ use thiserror::Error;
 use openssl::{
     bn::{BigNum, BigNumContext},
     derive::Deriver,
-    ec::{EcGroup, EcKey, EcPoint, PointConversionForm},
+    ec::{EcGroup, EcKey, EcKeyRef, EcPoint, PointConversionForm},
     error::ErrorStack,
     nid::Nid,
     pkey::{HasParams, Id, PKey, Private, Public},
@@ -193,9 +193,15 @@ pub fn private_key_from_bytes(
     }
 }
 
+/// Fixed-width big-endian scalar; `BigNum::to_vec` would drop leading zero bytes.
+pub(crate) fn ec_private_key_to_bytes(ec_key: &EcKeyRef<Private>) -> Result<Vec<u8>, ErrorStack> {
+    let len = ec_key.group().degree().div_ceil(8);
+    ec_key.private_key().to_vec_padded(len as i32)
+}
+
 pub fn private_key_to_bytes(key: &EcPrivateKey) -> Result<Vec<u8>, ErrorStack> {
     if let Ok(ec_key) = key.ec_key() {
-        Ok(ec_key.private_key().to_vec())
+        ec_private_key_to_bytes(&ec_key)
     } else if [Some(Curve::X25519), Some(Curve::X448)].contains(&curve_from_private_key(key)) {
         key.raw_private_key()
     } else {
@@ -462,6 +468,18 @@ mod tests {
 
                 assert!(res.is_err());
             }
+        }
+    }
+
+    #[test]
+    fn nist_private_key_with_leading_zero_bytes_round_trips() {
+        for curve in [Curve::P256, Curve::P384, Curve::P521] {
+            let mut key_bytes = vec![1u8; curve.secret_key_size()];
+            key_bytes[..2].fill(0);
+
+            let key = private_key_from_bytes(&key_bytes, curve, true).unwrap();
+
+            assert_eq!(private_key_to_bytes(&key).unwrap(), key_bytes, "{curve:?}");
         }
     }
 

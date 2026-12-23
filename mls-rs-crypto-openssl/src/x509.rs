@@ -462,7 +462,7 @@ pub fn signature_secret_key_from_bytes(data: &[u8]) -> Result<SignatureSecretKey
 
     Ok(SignatureSecretKey::from(
         if let Ok(ec_key) = secret_key.ec_key() {
-            ec_key.private_key().to_vec()
+            crate::ec::ec_private_key_to_bytes(&ec_key)?
         } else {
             secret_key.raw_private_key()?
         },
